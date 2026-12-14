@@ -68,8 +68,14 @@ class PskFrontend():
 			s2 = client(self.host, self.port)
 			self.sessions.append((ssl_sock, s2))
 		except ssl.SSLError as e:
+			# ssl.SSLError.reason is None for some OpenSSL wrapping styles; the
+			# membership test used to raise TypeError and kill the frontend.
+			try:
+				reason = e.reason or ""
+			except Exception:
+				reason = ""
 			print("could not establish sslpsk socket:", e)
-			if e and ("NO_SHARED_CIPHER" in e.reason or "WRONG_VERSION_NUMBER" in e.reason or "WRONG_SSL_VERSION" in e.reason):
+			if reason in ("NO_SHARED_CIPHER", "WRONG_VERSION_NUMBER", "WRONG_SSL_VERSION"):
 				print("don't panic this is probably just your phone!")
 		except Exception as e:
 			print(e)
